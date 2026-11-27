@@ -1,10 +1,9 @@
-
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Login from "./login.jsx";
 import App from "./app.jsx";
 
-const API_URL = "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function AuthGate() {
   const [user, setUser] = useState(null);
@@ -34,9 +33,7 @@ export default function AuthGate() {
   useEffect(() => {
     if (checking || user) return;
 
-    const dismissed = sessionStorage.getItem(
-      "repopulse-login-dismissed"
-    );
+    const dismissed = sessionStorage.getItem("repopulse-login-dismissed");
 
     if (dismissed) return;
 
@@ -59,24 +56,18 @@ export default function AuthGate() {
         },
         {
           withCredentials: true,
-        }
+        },
       );
 
       setUser(result.data.user);
       setShowLogin(false);
 
-      sessionStorage.removeItem(
-        "repopulse-login-dismissed"
-      );
+      sessionStorage.removeItem("repopulse-login-dismissed");
     } catch (err) {
-      console.error(
-        "Google login error:",
-        err.response?.data || err.message
-      );
+      console.error("Google login error:", err.response?.data || err.message);
 
       setError(
-        err.response?.data?.message ||
-          "Unable to sign in. Please try again."
+        err.response?.data?.message || "Unable to sign in. Please try again.",
       );
     }
   };
@@ -85,10 +76,7 @@ export default function AuthGate() {
   const handleCloseLogin = () => {
     setShowLogin(false);
 
-    sessionStorage.setItem(
-      "repopulse-login-dismissed",
-      "true"
-    );
+    sessionStorage.setItem("repopulse-login-dismissed", "true");
   };
 
   // Open login manually
@@ -106,14 +94,12 @@ export default function AuthGate() {
         {},
         {
           withCredentials: true,
-        }
+        },
       );
 
       setUser(null);
 
-      sessionStorage.removeItem(
-        "repopulse-login-dismissed"
-      );
+      sessionStorage.removeItem("repopulse-login-dismissed");
     } catch (err) {
       console.error("Logout failed:", err);
     }
@@ -126,9 +112,7 @@ export default function AuthGate() {
         <div className="text-center">
           <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
 
-          <p className="text-sm text-gray-400">
-            Loading RepoPulse...
-          </p>
+          <p className="text-sm text-gray-400">Loading RepoPulse...</p>
         </div>
       </div>
     );
@@ -136,11 +120,7 @@ export default function AuthGate() {
 
   return (
     <>
-      <App
-        user={user}
-        onOpenLogin={openLogin}
-        onLogout={handleLogout}
-      />
+      <App user={user} onOpenLogin={openLogin} onLogout={handleLogout} />
 
       {showLogin && !user && (
         <Login
