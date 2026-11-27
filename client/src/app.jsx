@@ -1,6 +1,7 @@
+
+import SettingsPage from "./components/Settings.jsx";
 import { useState, useEffect } from "react";
 import AnalysisHistory from "./components/AnalysisHistory.jsx";
-import Login from "./Login.jsx";
 import axios from "axios";
 
 import CommitAnalytics from "./components/CommitAnalytics.jsx";
@@ -56,6 +57,8 @@ function App({ user, onOpenLogin, onLogout }) {
   const [error, setError] = useState("");
   const [latestHistoryId, setLatestHistoryId] = useState(null);
   const [latestHealthScore, setLatestHealthScore] = useState(null);
+
+  // Save repository health score in database
   useEffect(() => {
     if (!latestHistoryId || latestHealthScore === null || !user?.id) {
       return;
@@ -66,22 +69,22 @@ function App({ user, onOpenLogin, onLogout }) {
         await axios.patch(
           `${API_URL}/api/history/${latestHistoryId}/score`,
           { healthScore: latestHealthScore },
-          { withCredentials: true },
+          { withCredentials: true }
         );
 
         console.log("Repository health score saved:", latestHealthScore);
       } catch (err) {
         console.error(
           "Unable to save health score:",
-          err.response?.data || err.message,
+          err.response?.data || err.message
         );
       }
     };
 
     saveHealthScore();
   }, [latestHistoryId, latestHealthScore, user]);
-  // Convert GitHub URL or owner/repo into API parameters
 
+  // Convert GitHub URL or owner/repo into API parameters
   const parseRepository = (input) => {
     const cleaned = input.trim();
 
@@ -96,14 +99,16 @@ function App({ user, onOpenLogin, onLogout }) {
 
       try {
         url = new URL(
-          cleaned.startsWith("http") ? cleaned : `https://${cleaned}`,
+          cleaned.startsWith("http") ? cleaned : `https://${cleaned}`
         );
       } catch {
         throw new Error("Please enter a valid GitHub repository URL.");
       }
 
       if (
-        !["github.com", "www.github.com"].includes(url.hostname.toLowerCase())
+        !["github.com", "www.github.com"].includes(
+          url.hostname.toLowerCase()
+        )
       ) {
         throw new Error("Please enter a valid GitHub repository URL.");
       }
@@ -115,7 +120,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
     if (parts.length !== 2 || parts.some((part) => !part.trim())) {
       throw new Error(
-        "Invalid repository. Enter owner/repository or a GitHub URL.",
+        "Invalid repository. Enter owner/repository or a GitHub URL."
       );
     }
 
@@ -130,7 +135,6 @@ function App({ user, onOpenLogin, onLogout }) {
   };
 
   // Fetch repository information
-
   const analyzeRepository = async (input = repoInput) => {
     try {
       setLatestHistoryId(null);
@@ -142,7 +146,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
       // Fetch repository information from GitHub
       const response = await axios.get(
-        `${API_URL}/api/repository/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+        `${API_URL}/api/repository/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
       );
 
       const repoData = response.data;
@@ -153,7 +157,7 @@ function App({ user, onOpenLogin, onLogout }) {
       // Save analysis only for logged-in users
       if (user?.id) {
         try {
-          await axios.post(
+          const saveResponse = await axios.post(
             `${API_URL}/api/history`,
             {
               repositoryName: repoData.name,
@@ -167,15 +171,19 @@ function App({ user, onOpenLogin, onLogout }) {
             },
             {
               withCredentials: true,
-            },
+            }
           );
-          const savedHistory = saveResponse.data.history || saveResponse.data;
+
+          const savedHistory =
+            saveResponse.data.history || saveResponse.data;
+
           setLatestHistoryId(savedHistory._id);
+
           console.log("Repository analysis saved to history!");
         } catch (historyError) {
           console.error(
             "Unable to save repository history:",
-            historyError.response?.data || historyError.message,
+            historyError.response?.data || historyError.message
           );
         }
       }
@@ -185,13 +193,14 @@ function App({ user, onOpenLogin, onLogout }) {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to fetch repository details.",
+          "Unable to fetch repository details."
       );
     } finally {
       setLoading(false);
     }
   };
 
+  // Repository statistics
   const stats = repository
     ? [
         {
@@ -233,9 +242,12 @@ function App({ user, onOpenLogin, onLogout }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090f] text-white flex">
+    <div className="h-screen overflow-hidden bg-[#09090f] text-white flex">
+
       {/* Sidebar */}
-      <aside className="w-64 border-r border-white/10 bg-[#0d0d15] p-5 hidden md:flex flex-col shrink-0">
+      <aside className="w-64 h-screen sticky top-0 border-r border-white/10 bg-[#0d0d15] p-5 hidden md:flex flex-col shrink-0">
+
+        {/* Logo */}
         <div className="flex items-center gap-3 mb-10">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
             <Activity size={23} />
@@ -243,7 +255,9 @@ function App({ user, onOpenLogin, onLogout }) {
 
           <div>
             <h1 className="text-xl font-bold">RepoPulse</h1>
-            <p className="text-xs text-gray-500">Repository Intelligence</p>
+            <p className="text-xs text-gray-500">
+              Repository Intelligence
+            </p>
           </div>
         </div>
 
@@ -251,6 +265,7 @@ function App({ user, onOpenLogin, onLogout }) {
           Workspace
         </p>
 
+        {/* Navigation */}
         <nav className="space-y-2">
           {navigation.map((item) => {
             const Icon = item.icon;
@@ -273,22 +288,35 @@ function App({ user, onOpenLogin, onLogout }) {
           })}
         </nav>
 
+        {/* Settings Button */}
         <div className="mt-auto border-t border-white/10 pt-5">
-          <button className="flex items-center gap-3 text-gray-400 hover:text-white text-sm">
+          <button
+            onClick={() => setActivePage("Settings")}
+            className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm transition ${
+              activePage === "Settings"
+                ? "bg-indigo-600/20 text-indigo-400 border border-indigo-500/20"
+                : "text-gray-400 hover:bg-white/5 hover:text-white"
+            }`}
+          >
             <Settings size={18} />
             Settings
           </button>
 
-          <p className="text-xs text-gray-600 mt-6">RepoPulse v1.0.0</p>
+          <p className="text-xs text-gray-600 mt-6">
+            RepoPulse v1.0.0
+          </p>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0">
+      <main className="flex-1 min-w-0 h-screen overflow-y-auto">
+
         {/* Topbar */}
         <header className="min-h-20 border-b border-white/10 flex items-center justify-between px-5 md:px-8 gap-4">
+
           <div>
             <h2 className="font-semibold text-lg">{activePage}</h2>
+
             <p className="text-xs text-gray-500">
               GitHub repository analytics dashboard
             </p>
@@ -301,6 +329,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
             {user ? (
               <div className="flex items-center gap-3">
+
                 <div className="flex items-center gap-2">
                   {user.picture ? (
                     <img
@@ -347,6 +376,7 @@ function App({ user, onOpenLogin, onLogout }) {
         </header>
 
         <div className="p-5 md:p-8 max-w-7xl mx-auto">
+
           {/* Welcome - Overview only */}
           {activePage === "Overview" && (
             <div className="mb-8">
@@ -366,65 +396,70 @@ function App({ user, onOpenLogin, onLogout }) {
             </div>
           )}
 
-          {/* Repository Search - Available on every page */}
-          <div className="bg-[#12121c] border border-white/10 rounded-2xl p-5 mb-8">
-            <label className="text-sm text-gray-400 mb-3 block">
-              Analyze a GitHub repository
-            </label>
+          {/* Repository Search - Hidden on Settings */}
+          {activePage !== "Settings" && (
+            <div className="bg-[#12121c] border border-white/10 rounded-2xl p-5 mb-8">
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1 flex items-center gap-3 bg-[#09090f] border border-white/10 rounded-xl px-4">
-                <Github size={20} className="text-gray-400 shrink-0" />
+              <label className="text-sm text-gray-400 mb-3 block">
+                Analyze a GitHub repository
+              </label>
 
-                <input
-                  value={repoInput}
-                  onChange={(e) => setRepoInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") analyzeRepository();
-                  }}
-                  placeholder="Enter repository name or GitHub URL"
-                  className="bg-transparent outline-none w-full py-3 text-sm"
-                />
+              <div className="flex flex-col sm:flex-row gap-3">
+
+                <div className="flex-1 flex items-center gap-3 bg-[#09090f] border border-white/10 rounded-xl px-4">
+                  <Github size={20} className="text-gray-400 shrink-0" />
+
+                  <input
+                    value={repoInput}
+                    onChange={(e) => setRepoInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") analyzeRepository();
+                    }}
+                    placeholder="Enter repository name or GitHub URL"
+                    className="bg-transparent outline-none w-full py-3 text-sm"
+                  />
+                </div>
+
+                <button
+                  onClick={() => analyzeRepository()}
+                  disabled={loading || !repoInput.trim()}
+                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-6 py-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 size={17} className="animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Search size={17} />
+                      Analyze Repository
+                    </>
+                  )}
+                </button>
               </div>
 
-              <button
-                onClick={() => analyzeRepository()}
-                disabled={loading || !repoInput.trim()}
-                className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-6 py-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={17} className="animate-spin" />
-                    Analyzing...
-                  </>
-                ) : (
-                  <>
-                    <Search size={17} />
-                    Analyze Repository
-                  </>
-                )}
-              </button>
+              <p className="text-xs text-gray-600 mt-3">
+                Example: facebook/react or https://github.com/facebook/react
+              </p>
+
+              {error && (
+                <div className="mt-4 flex items-center gap-2 text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl p-3">
+                  <AlertCircle size={18} />
+                  {error}
+                </div>
+              )}
             </div>
-
-            <p className="text-xs text-gray-600 mt-3">
-              Example: facebook/react or https://github.com/facebook/react
-            </p>
-
-            {error && (
-              <div className="mt-4 flex items-center gap-2 text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl p-3">
-                <AlertCircle size={18} />
-                {error}
-              </div>
-            )}
-          </div>
+          )}
 
           {/* OVERVIEW PAGE */}
           {activePage === "Overview" && (
             <>
-              {/* Repository Details */}
               {repository ? (
                 <>
+                  {/* Repository Details */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+
                     <div className="flex items-center gap-3">
                       <img
                         src={repository.owner.avatar}
@@ -478,7 +513,9 @@ function App({ user, onOpenLogin, onLogout }) {
                             <Icon size={19} className="text-indigo-400" />
                           </div>
 
-                          <h3 className="text-3xl font-bold">{stat.value}</h3>
+                          <h3 className="text-3xl font-bold">
+                            {stat.value}
+                          </h3>
 
                           <p className="text-xs text-green-400 mt-2">
                             Live GitHub data
@@ -490,12 +527,14 @@ function App({ user, onOpenLogin, onLogout }) {
 
                   {/* Repository Information */}
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-8">
+
                     <div className="bg-[#12121c] border border-white/10 rounded-2xl p-6">
                       <h3 className="font-semibold mb-5">
                         Repository Information
                       </h3>
 
                       <div className="space-y-4 text-sm">
+
                         <div className="flex justify-between gap-3">
                           <span className="text-gray-500">Language</span>
                           <span className="flex items-center gap-2">
@@ -532,7 +571,9 @@ function App({ user, onOpenLogin, onLogout }) {
                     </div>
 
                     <div className="bg-[#12121c] border border-white/10 rounded-2xl p-6">
-                      <h3 className="font-semibold mb-5">Repository Topics</h3>
+                      <h3 className="font-semibold mb-5">
+                        Repository Topics
+                      </h3>
 
                       <div className="flex flex-wrap gap-2">
                         {repository.topics?.length > 0 ? (
@@ -580,6 +621,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
               {/* RepoPulse Development Activity */}
               <div className="bg-[#12121c] border border-white/10 rounded-2xl p-6 mb-8">
+
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                   <div>
                     <h3 className="font-semibold text-lg">
@@ -637,7 +679,9 @@ function App({ user, onOpenLogin, onLogout }) {
                       >
                         <Icon size={22} className="text-indigo-400 mb-4" />
 
-                        <p className="font-medium text-sm">{module.name}</p>
+                        <p className="font-medium text-sm">
+                          {module.name}
+                        </p>
 
                         <div className="flex items-center justify-between mt-3">
                           <span className="text-xs text-gray-600">
@@ -656,22 +700,34 @@ function App({ user, onOpenLogin, onLogout }) {
 
           {/* COMMIT ANALYTICS */}
           {activePage === "Commit Analytics" && repository && (
-            <CommitAnalytics repository={repository} apiUrl={API_URL} />
+            <CommitAnalytics
+              repository={repository}
+              apiUrl={API_URL}
+            />
           )}
 
           {/* PULL REQUEST ANALYTICS */}
           {activePage === "Pull Requests" && repository && (
-            <PullRequestAnalytics repository={repository} apiUrl={API_URL} />
+            <PullRequestAnalytics
+              repository={repository}
+              apiUrl={API_URL}
+            />
           )}
 
           {/* ISSUE ANALYTICS */}
           {activePage === "Issues" && repository && (
-            <IssueAnalytics repository={repository} apiUrl={API_URL} />
+            <IssueAnalytics
+              repository={repository}
+              apiUrl={API_URL}
+            />
           )}
 
           {/* CONTRIBUTOR ANALYTICS */}
           {activePage === "Contributors" && repository && (
-            <ContributorAnalytics repository={repository} apiUrl={API_URL} />
+            <ContributorAnalytics
+              repository={repository}
+              apiUrl={API_URL}
+            />
           )}
 
           {/* REPOSITORY HEALTH */}
@@ -699,10 +755,19 @@ function App({ user, onOpenLogin, onLogout }) {
             />
           )}
 
+          {/* SETTINGS PAGE */}
+          {activePage === "Settings" && (
+            <SettingsPage
+              user={user}
+              onLogout={onLogout}
+            />
+          )}
+
           {/* No Repository Selected */}
           {activePage !== "Overview" &&
             activePage !== "Compare Repositories" &&
             activePage !== "History & Reports" &&
+            activePage !== "Settings" &&
             !repository && (
               <div className="bg-[#12121c] border border-white/10 rounded-2xl p-10 text-center">
                 <Github size={38} className="mx-auto text-indigo-400 mb-4" />
