@@ -696,13 +696,19 @@ function App({ user, onOpenLogin, onLogout }) {
             <ContributorAnalytics repository={repository} apiUrl={API_URL} />
           )}
 
-          {/* REPOSITORY HEALTH */}
-          {activePage === "Repository Health" && repository && (
-            <RepositoryHealth
-              repository={repository}
-              apiUrl={API_URL}
-              onScoreCalculated={setLatestHealthScore}
-            />
+          {/* REPOSITORY HEALTH - Keep mounted for automatic score calculation */}
+          {repository && (
+            <div
+              className={
+                activePage === "Repository Health" ? "block" : "hidden"
+              }
+            >
+              <RepositoryHealth
+                repository={repository}
+                apiUrl={API_URL}
+                onScoreCalculated={setLatestHealthScore}
+              />
+            </div>
           )}
 
           {/* REPOSITORY COMPARISON */}

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import axios from "axios";
 import {
@@ -19,29 +18,25 @@ import {
   CheckCircle2,
   XCircle,
   Sparkles,
+  FileDown,
 } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 const getHealthScore = (repository, commits, pulls, issues, contributors) => {
   const commitScore = Math.min((commits.length / 10) * 100, 100);
 
   const closedIssues = issues.filter(
-    (issue) => issue.state === "closed"
+    (issue) => issue.state === "closed",
   ).length;
 
-  const issueScore = issues.length
-    ? (closedIssues / issues.length) * 100
-    : 100;
+  const issueScore = issues.length ? (closedIssues / issues.length) * 100 : 100;
 
   const mergedPRs = pulls.filter((pr) => pr.merged).length;
 
-  const pullScore = pulls.length
-    ? (mergedPRs / pulls.length) * 100
-    : 100;
+  const pullScore = pulls.length ? (mergedPRs / pulls.length) * 100 : 100;
 
-  const contributorScore = Math.min(
-    (contributors.length / 10) * 100,
-    100
-  );
+  const contributorScore = Math.min((contributors.length / 10) * 100, 100);
 
   let documentationScore = 0;
   if (repository.description) documentationScore += 30;
@@ -70,10 +65,9 @@ const getHealthScore = (repository, commits, pulls, issues, contributors) => {
 
   return Math.round(
     factors.reduce(
-      (total, factor) =>
-        total + (factor.score * factor.weight) / 100,
-      0
-    )
+      (total, factor) => total + (factor.score * factor.weight) / 100,
+      0,
+    ),
   );
 };
 
@@ -84,8 +78,7 @@ const getLabel = (score) => {
   return "Needs Improvement";
 };
 
-const formatNumber = (value) =>
-  Number(value || 0).toLocaleString();
+const formatNumber = (value) => Number(value || 0).toLocaleString();
 
 function RepositoryCard({ data, title, score, color }) {
   if (!data) return null;
@@ -97,7 +90,11 @@ function RepositoryCard({ data, title, score, color }) {
     { label: "Forks", value: repo.forks, icon: GitFork },
     { label: "Watchers", value: repo.watchers, icon: Eye },
     { label: "Open Issues", value: repo.openIssues, icon: CircleDot },
-    { label: "Recent Commits", value: data.commits.length, icon: GitCommitHorizontal },
+    {
+      label: "Recent Commits",
+      value: data.commits.length,
+      icon: GitCommitHorizontal,
+    },
     { label: "Contributors", value: data.contributors.length, icon: Users },
     { label: "Pull Requests", value: data.pulls.length, icon: GitPullRequest },
     {
@@ -124,9 +121,7 @@ function RepositoryCard({ data, title, score, color }) {
         />
 
         <div className="min-w-0">
-          <h3 className="font-bold text-lg break-all">
-            {repo.fullName}
-          </h3>
+          <h3 className="font-bold text-lg break-all">{repo.fullName}</h3>
           <p className="text-xs text-gray-500">
             {repo.language || "Language not specified"}
           </p>
@@ -142,10 +137,7 @@ function RepositoryCard({ data, title, score, color }) {
           const Icon = metric.icon;
 
           return (
-            <div
-              key={metric.label}
-              className="bg-[#191927] rounded-xl p-3"
-            >
+            <div key={metric.label} className="bg-[#191927] rounded-xl p-3">
               <div className="flex items-center gap-2 text-gray-500 mb-2">
                 <Icon size={15} />
                 <span className="text-xs">{metric.label}</span>
@@ -164,9 +156,7 @@ function RepositoryCard({ data, title, score, color }) {
             <HeartPulse size={17} className="text-indigo-400" />
             RepoPulse Health Score
           </div>
-          <span className="text-xs text-gray-500">
-            {getLabel(score)}
-          </span>
+          <span className="text-xs text-gray-500">{getLabel(score)}</span>
         </div>
 
         <div className="flex items-end justify-between mb-2">
@@ -214,9 +204,7 @@ function ComparisonBar({ metric, winner }) {
 
       <div className="grid grid-cols-[1fr_auto_1fr] gap-3 items-center">
         <div className="text-right">
-          <p className="font-semibold mb-2">
-            {formatNumber(metric.first)}
-          </p>
+          <p className="font-semibold mb-2">{formatNumber(metric.first)}</p>
           <div className="h-2 bg-white/10 rounded-full overflow-hidden">
             <div
               className="h-full bg-indigo-500 rounded-full ml-auto"
@@ -228,9 +216,7 @@ function ComparisonBar({ metric, winner }) {
         <span className="text-xs text-gray-600">VS</span>
 
         <div>
-          <p className="font-semibold mb-2">
-            {formatNumber(metric.second)}
-          </p>
+          <p className="font-semibold mb-2">{formatNumber(metric.second)}</p>
           <div className="h-2 bg-white/10 rounded-full overflow-hidden">
             <div
               className="h-full bg-purple-500 rounded-full"
@@ -258,7 +244,7 @@ export default function RepositoryComparison({ apiUrl }) {
 
     if (cleaned.includes("github.com/")) {
       const url = new URL(
-        cleaned.startsWith("http") ? cleaned : `https://${cleaned}`
+        cleaned.startsWith("http") ? cleaned : `https://${cleaned}`,
       );
 
       if (url.hostname !== "github.com") {
@@ -303,10 +289,7 @@ export default function RepositoryComparison({ apiUrl }) {
     const data = {
       repository: repositoryResponse.data,
       commits: commitResponse.data.commits || [],
-      pulls:
-        pullResponse.data.pulls ||
-        pullResponse.data.pullRequests ||
-        [],
+      pulls: pullResponse.data.pulls || pullResponse.data.pullRequests || [],
       issues: issueResponse.data.issues || [],
       contributors: contributorResponse.data.contributors || [],
     };
@@ -316,7 +299,7 @@ export default function RepositoryComparison({ apiUrl }) {
       data.commits,
       data.pulls,
       data.issues,
-      data.contributors
+      data.contributors,
     );
 
     return data;
@@ -341,8 +324,8 @@ export default function RepositoryComparison({ apiUrl }) {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        err.message ||
-        "Unable to compare repositories. Please try again."
+          err.message ||
+          "Unable to compare repositories. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -399,13 +382,15 @@ export default function RepositoryComparison({ apiUrl }) {
           first: comparison.first.pulls.length
             ? Math.round(
                 (comparison.first.pulls.filter((pr) => pr.merged).length /
-                  comparison.first.pulls.length) * 100
+                  comparison.first.pulls.length) *
+                  100,
               )
             : 100,
           second: comparison.second.pulls.length
             ? Math.round(
                 (comparison.second.pulls.filter((pr) => pr.merged).length /
-                  comparison.second.pulls.length) * 100
+                  comparison.second.pulls.length) *
+                  100,
               )
             : 100,
         },
@@ -413,14 +398,18 @@ export default function RepositoryComparison({ apiUrl }) {
           label: "Issue Closure Rate",
           first: comparison.first.issues.length
             ? Math.round(
-                (comparison.first.issues.filter((i) => i.state === "closed").length /
-                  comparison.first.issues.length) * 100
+                (comparison.first.issues.filter((i) => i.state === "closed")
+                  .length /
+                  comparison.first.issues.length) *
+                  100,
               )
             : 100,
           second: comparison.second.issues.length
             ? Math.round(
-                (comparison.second.issues.filter((i) => i.state === "closed").length /
-                  comparison.second.issues.length) * 100
+                (comparison.second.issues.filter((i) => i.state === "closed")
+                  .length /
+                  comparison.second.issues.length) *
+                  100,
               )
             : 100,
         },
@@ -443,29 +432,111 @@ export default function RepositoryComparison({ apiUrl }) {
   };
 
   const winsA = comparisons.filter(
-    (metric) => getWinner(metric) === "Repository A"
+    (metric) => getWinner(metric) === "Repository A",
   ).length;
 
   const winsB = comparisons.filter(
-    (metric) => getWinner(metric) === "Repository B"
+    (metric) => getWinner(metric) === "Repository B",
   ).length;
 
   const overallWinner =
     winsA === winsB
       ? "It's a Tie!"
       : winsA > winsB
-      ? "Repository A Leads"
-      : "Repository B Leads";
+        ? "Repository A Leads"
+        : "Repository B Leads";
+
+  const generateComparisonPDF = () => {
+    if (!comparison) return;
+
+    const doc = new jsPDF();
+    const first = comparison.first;
+    const second = comparison.second;
+
+    const safeName = (name) =>
+      (name || "repository").replace(/[^a-z0-9]/gi, "_");
+
+    doc.setFontSize(22);
+    doc.setTextColor(79, 70, 229);
+    doc.text("RepoPulse", 14, 20);
+
+    doc.setFontSize(15);
+    doc.setTextColor(30, 30, 40);
+    doc.text("Repository Comparison Report", 14, 31);
+
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 39);
+
+    autoTable(doc, {
+      startY: 47,
+      head: [["Repository Details", "Repository A", "Repository B"]],
+      body: [
+        ["Name", first.repository.fullName, second.repository.fullName],
+        [
+          "Language",
+          first.repository.language || "N/A",
+          second.repository.language || "N/A",
+        ],
+        ["Stars", first.repository.stars || 0, second.repository.stars || 0],
+        ["Forks", first.repository.forks || 0, second.repository.forks || 0],
+        [
+          "Watchers",
+          first.repository.watchers || 0,
+          second.repository.watchers || 0,
+        ],
+        [
+          "Open Issues",
+          first.repository.openIssues || 0,
+          second.repository.openIssues || 0,
+        ],
+        ["Recent Commits", first.commits.length, second.commits.length],
+        ["Contributors", first.contributors.length, second.contributors.length],
+        ["Pull Requests", first.pulls.length, second.pulls.length],
+        [
+          "Health Score",
+          `${first.healthScore}/100`,
+          `${second.healthScore}/100`,
+        ],
+      ],
+      theme: "grid",
+      headStyles: { fillColor: [79, 70, 229] },
+      styles: { fontSize: 8, cellPadding: 3 },
+    });
+
+    autoTable(doc, {
+      startY: doc.lastAutoTable.finalY + 10,
+      head: [["Metric", "Repository A", "Repository B", "Leading"]],
+      body: comparisons.map((metric) => [
+        metric.label,
+        metric.first,
+        metric.second,
+        getWinner(metric),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: [79, 70, 229] },
+      styles: { fontSize: 8, cellPadding: 3 },
+    });
+
+    doc.setFontSize(10);
+    doc.setTextColor(70, 70, 70);
+    doc.text(
+      `Overall Result: ${overallWinner}`,
+      14,
+      doc.lastAutoTable.finalY + 12,
+    );
+
+    doc.save(
+      `RepoPulse_Comparison_${safeName(first.repository.fullName)}_vs_${safeName(second.repository.fullName)}.pdf`,
+    );
+  };
 
   return (
     <section className="space-y-6">
-
       <div>
         <div className="flex items-center gap-3 mb-2">
           <GitCompareArrows size={25} className="text-indigo-400" />
-          <h2 className="text-2xl font-bold">
-            Repository Comparison
-          </h2>
+          <h2 className="text-2xl font-bold">Repository Comparison</h2>
         </div>
 
         <p className="text-sm text-gray-500">
@@ -475,7 +546,6 @@ export default function RepositoryComparison({ apiUrl }) {
 
       <div className="bg-[#12121c] border border-white/10 rounded-2xl p-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
           <div>
             <label className="text-sm text-gray-400 block mb-2">
               Repository A
@@ -557,11 +627,19 @@ export default function RepositoryComparison({ apiUrl }) {
 
       {comparison && !loading && (
         <>
-          <div className="flex items-center gap-2">
-            <Sparkles size={19} className="text-indigo-400" />
-            <h3 className="font-semibold text-lg">
-              Repository Overview
-            </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles size={19} className="text-indigo-400" />
+              <h3 className="font-semibold text-lg">Repository Overview</h3>
+            </div>
+
+            <button
+              onClick={generateComparisonPDF}
+              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 px-5 py-3 rounded-xl text-sm font-semibold transition"
+            >
+              <FileDown size={17} />
+              Download Comparison PDF
+            </button>
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
@@ -607,9 +685,7 @@ export default function RepositoryComparison({ apiUrl }) {
           </div>
 
           <div className="bg-[#12121c] border border-white/10 rounded-2xl p-5">
-            <h3 className="font-semibold text-lg mb-4">
-              Detailed Comparison
-            </h3>
+            <h3 className="font-semibold text-lg mb-4">Detailed Comparison</h3>
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
@@ -635,30 +711,36 @@ export default function RepositoryComparison({ apiUrl }) {
                           {metric.label}
                         </td>
 
-                        <td className={`py-4 px-3 font-semibold ${
-                          winner === "Repository A" ? "text-indigo-400" : ""
-                        }`}>
+                        <td
+                          className={`py-4 px-3 font-semibold ${
+                            winner === "Repository A" ? "text-indigo-400" : ""
+                          }`}
+                        >
                           {formatNumber(metric.first)}
                           {metric.label.includes("Rate") ? "%" : ""}
                           {metric.label === "Health Score" ? "/100" : ""}
                         </td>
 
-                        <td className={`py-4 px-3 font-semibold ${
-                          winner === "Repository B" ? "text-purple-400" : ""
-                        }`}>
+                        <td
+                          className={`py-4 px-3 font-semibold ${
+                            winner === "Repository B" ? "text-purple-400" : ""
+                          }`}
+                        >
                           {formatNumber(metric.second)}
                           {metric.label.includes("Rate") ? "%" : ""}
                           {metric.label === "Health Score" ? "/100" : ""}
                         </td>
 
                         <td className="py-4 pl-3">
-                          <span className={`text-xs ${
-                            winner === "Repository A"
-                              ? "text-indigo-400"
-                              : winner === "Repository B"
-                              ? "text-purple-400"
-                              : "text-gray-500"
-                          }`}>
+                          <span
+                            className={`text-xs ${
+                              winner === "Repository A"
+                                ? "text-indigo-400"
+                                : winner === "Repository B"
+                                  ? "text-purple-400"
+                                  : "text-gray-500"
+                            }`}
+                          >
                             {winner}
                           </span>
                         </td>
@@ -674,9 +756,7 @@ export default function RepositoryComparison({ apiUrl }) {
             <div className="flex items-center gap-3 mb-5">
               <Trophy size={23} className="text-yellow-400" />
               <div>
-                <h3 className="font-semibold text-lg">
-                  Comparison Summary
-                </h3>
+                <h3 className="font-semibold text-lg">Comparison Summary</h3>
                 <p className="text-xs text-gray-500">
                   Based on {comparisons.length} repository metrics
                 </p>
@@ -706,9 +786,9 @@ export default function RepositoryComparison({ apiUrl }) {
             </div>
 
             <p className="text-xs text-gray-500 mt-5">
-              This result compares the displayed metrics only. A higher
-              metric count does not automatically mean a repository is
-              better for every project.
+              This result compares the displayed metrics only. A higher metric
+              count does not automatically mean a repository is better for every
+              project.
             </p>
           </div>
         </>

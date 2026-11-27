@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 function getScoreLabel(score) {
@@ -19,7 +18,7 @@ function calculateHealth(repository, commits, pulls, issues, contributors) {
   const commitScore = Math.min((commits.length / 10) * 100, 100);
 
   const closedIssues = issues.filter(
-    (issue) => issue.state === "closed"
+    (issue) => issue.state === "closed",
   ).length;
 
   const issueScore =
@@ -27,13 +26,9 @@ function calculateHealth(repository, commits, pulls, issues, contributors) {
 
   const mergedPRs = pulls.filter((pr) => pr.merged).length;
 
-  const pullScore =
-    pulls.length > 0 ? (mergedPRs / pulls.length) * 100 : 100;
+  const pullScore = pulls.length > 0 ? (mergedPRs / pulls.length) * 100 : 100;
 
-  const contributorScore = Math.min(
-    (contributors.length / 10) * 100,
-    100
-  );
+  const contributorScore = Math.min((contributors.length / 10) * 100, 100);
 
   let documentationScore = 0;
 
@@ -41,9 +36,7 @@ function calculateHealth(repository, commits, pulls, issues, contributors) {
   if (repository.license) documentationScore += 30;
   if (repository.topics?.length > 0) documentationScore += 40;
 
-  const lastPush = repository.pushedAt
-    ? new Date(repository.pushedAt)
-    : null;
+  const lastPush = repository.pushedAt ? new Date(repository.pushedAt) : null;
 
   const daysSincePush = lastPush
     ? (Date.now() - lastPush.getTime()) / (1000 * 60 * 60 * 24)
@@ -69,8 +62,8 @@ function calculateHealth(repository, commits, pulls, issues, contributors) {
   const totalScore = Math.round(
     factors.reduce(
       (total, factor) => total + (factor.score * factor.weight) / 100,
-      0
-    )
+      0,
+    ),
   );
 
   return { totalScore, factors, daysSincePush };
@@ -103,12 +96,20 @@ export default function RepositoryHealth({
         ];
 
         const responses = await Promise.all(
-          endpoints.map((url) => fetch(url))
-        );
+          endpoints.map(async (url) => {
+            const response = await fetch(url);
 
-        if (responses.some((response) => !response.ok)) {
-          throw new Error("Unable to fetch repository analytics.");
-        }
+            if (!response.ok) {
+              const errorText = await response.text();
+
+              throw new Error(
+                `API failed: ${url}\nStatus: ${response.status}\n${errorText}`,
+              );
+            }
+
+            return response;
+          }),
+        );
 
         const [commitData, pullData, issueData, contributorData] =
           await Promise.all(responses.map((response) => response.json()));
@@ -116,9 +117,9 @@ export default function RepositoryHealth({
         const result = calculateHealth(
           repository,
           commitData.commits || [],
-          pullData.pulls || [],
+          pullData.pulls || pullData.pullRequests || [],
           issueData.issues || [],
-          contributorData.contributors || []
+          contributorData.contributors || [],
         );
 
         setHealth(result);
@@ -166,7 +167,9 @@ export default function RepositoryHealth({
       <div className="mb-8 flex flex-col items-center justify-center rounded-xl bg-[#191927] p-8">
         <p className="text-sm text-gray-400">Overall Health Score</p>
 
-        <div className={`my-3 text-6xl font-bold ${getScoreColor(health.totalScore)}`}>
+        <div
+          className={`my-3 text-6xl font-bold ${getScoreColor(health.totalScore)}`}
+        >
           {health.totalScore}
           <span className="text-2xl text-gray-500">/100</span>
         </div>
@@ -208,8 +211,8 @@ export default function RepositoryHealth({
         <p className="text-sm text-gray-400">
           The score uses the latest data returned by GitHub. Commit, PR, issue
           and contributor scores are based on the retrieved sample, while
-          documentation and maintenance use repository metadata.
-          This is a project-specific estimate, not an official GitHub score.
+          documentation and maintenance use repository metadata. This is a
+          project-specific estimate, not an official GitHub score.
         </p>
       </div>
     </section>
