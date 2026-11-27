@@ -1,4 +1,4 @@
-
+import ReportGenerator from "./components/ReportGenerator.jsx";
 import SettingsPage from "./components/Settings.jsx";
 import { useState, useEffect } from "react";
 import AnalysisHistory from "./components/AnalysisHistory.jsx";
@@ -69,14 +69,14 @@ function App({ user, onOpenLogin, onLogout }) {
         await axios.patch(
           `${API_URL}/api/history/${latestHistoryId}/score`,
           { healthScore: latestHealthScore },
-          { withCredentials: true }
+          { withCredentials: true },
         );
 
         console.log("Repository health score saved:", latestHealthScore);
       } catch (err) {
         console.error(
           "Unable to save health score:",
-          err.response?.data || err.message
+          err.response?.data || err.message,
         );
       }
     };
@@ -99,16 +99,14 @@ function App({ user, onOpenLogin, onLogout }) {
 
       try {
         url = new URL(
-          cleaned.startsWith("http") ? cleaned : `https://${cleaned}`
+          cleaned.startsWith("http") ? cleaned : `https://${cleaned}`,
         );
       } catch {
         throw new Error("Please enter a valid GitHub repository URL.");
       }
 
       if (
-        !["github.com", "www.github.com"].includes(
-          url.hostname.toLowerCase()
-        )
+        !["github.com", "www.github.com"].includes(url.hostname.toLowerCase())
       ) {
         throw new Error("Please enter a valid GitHub repository URL.");
       }
@@ -120,7 +118,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
     if (parts.length !== 2 || parts.some((part) => !part.trim())) {
       throw new Error(
-        "Invalid repository. Enter owner/repository or a GitHub URL."
+        "Invalid repository. Enter owner/repository or a GitHub URL.",
       );
     }
 
@@ -146,7 +144,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
       // Fetch repository information from GitHub
       const response = await axios.get(
-        `${API_URL}/api/repository/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+        `${API_URL}/api/repository/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
       );
 
       const repoData = response.data;
@@ -171,11 +169,10 @@ function App({ user, onOpenLogin, onLogout }) {
             },
             {
               withCredentials: true,
-            }
+            },
           );
 
-          const savedHistory =
-            saveResponse.data.history || saveResponse.data;
+          const savedHistory = saveResponse.data.history || saveResponse.data;
 
           setLatestHistoryId(savedHistory._id);
 
@@ -183,7 +180,7 @@ function App({ user, onOpenLogin, onLogout }) {
         } catch (historyError) {
           console.error(
             "Unable to save repository history:",
-            historyError.response?.data || historyError.message
+            historyError.response?.data || historyError.message,
           );
         }
       }
@@ -193,7 +190,7 @@ function App({ user, onOpenLogin, onLogout }) {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "Unable to fetch repository details."
+          "Unable to fetch repository details.",
       );
     } finally {
       setLoading(false);
@@ -243,10 +240,8 @@ function App({ user, onOpenLogin, onLogout }) {
 
   return (
     <div className="h-screen overflow-hidden bg-[#09090f] text-white flex">
-
       {/* Sidebar */}
       <aside className="w-64 h-screen sticky top-0 border-r border-white/10 bg-[#0d0d15] p-5 hidden md:flex flex-col shrink-0">
-
         {/* Logo */}
         <div className="flex items-center gap-3 mb-10">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
@@ -255,9 +250,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
           <div>
             <h1 className="text-xl font-bold">RepoPulse</h1>
-            <p className="text-xs text-gray-500">
-              Repository Intelligence
-            </p>
+            <p className="text-xs text-gray-500">Repository Intelligence</p>
           </div>
         </div>
 
@@ -302,18 +295,14 @@ function App({ user, onOpenLogin, onLogout }) {
             Settings
           </button>
 
-          <p className="text-xs text-gray-600 mt-6">
-            RepoPulse v1.0.0
-          </p>
+          <p className="text-xs text-gray-600 mt-6">RepoPulse v1.0.0</p>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 h-screen overflow-y-auto">
-
         {/* Topbar */}
         <header className="min-h-20 border-b border-white/10 flex items-center justify-between px-5 md:px-8 gap-4">
-
           <div>
             <h2 className="font-semibold text-lg">{activePage}</h2>
 
@@ -329,7 +318,6 @@ function App({ user, onOpenLogin, onLogout }) {
 
             {user ? (
               <div className="flex items-center gap-3">
-
                 <div className="flex items-center gap-2">
                   {user.picture ? (
                     <img
@@ -376,7 +364,6 @@ function App({ user, onOpenLogin, onLogout }) {
         </header>
 
         <div className="p-5 md:p-8 max-w-7xl mx-auto">
-
           {/* Welcome - Overview only */}
           {activePage === "Overview" && (
             <div className="mb-8">
@@ -399,13 +386,11 @@ function App({ user, onOpenLogin, onLogout }) {
           {/* Repository Search - Hidden on Settings */}
           {activePage !== "Settings" && (
             <div className="bg-[#12121c] border border-white/10 rounded-2xl p-5 mb-8">
-
               <label className="text-sm text-gray-400 mb-3 block">
                 Analyze a GitHub repository
               </label>
 
               <div className="flex flex-col sm:flex-row gap-3">
-
                 <div className="flex-1 flex items-center gap-3 bg-[#09090f] border border-white/10 rounded-xl px-4">
                   <Github size={20} className="text-gray-400 shrink-0" />
 
@@ -457,9 +442,11 @@ function App({ user, onOpenLogin, onLogout }) {
             <>
               {repository ? (
                 <>
+                  <div className="flex justify-end mb-5">
+                    <ReportGenerator repository={repository} apiUrl={API_URL} />
+                  </div>
                   {/* Repository Details */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-
                     <div className="flex items-center gap-3">
                       <img
                         src={repository.owner.avatar}
@@ -513,9 +500,7 @@ function App({ user, onOpenLogin, onLogout }) {
                             <Icon size={19} className="text-indigo-400" />
                           </div>
 
-                          <h3 className="text-3xl font-bold">
-                            {stat.value}
-                          </h3>
+                          <h3 className="text-3xl font-bold">{stat.value}</h3>
 
                           <p className="text-xs text-green-400 mt-2">
                             Live GitHub data
@@ -527,14 +512,12 @@ function App({ user, onOpenLogin, onLogout }) {
 
                   {/* Repository Information */}
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-8">
-
                     <div className="bg-[#12121c] border border-white/10 rounded-2xl p-6">
                       <h3 className="font-semibold mb-5">
                         Repository Information
                       </h3>
 
                       <div className="space-y-4 text-sm">
-
                         <div className="flex justify-between gap-3">
                           <span className="text-gray-500">Language</span>
                           <span className="flex items-center gap-2">
@@ -571,9 +554,7 @@ function App({ user, onOpenLogin, onLogout }) {
                     </div>
 
                     <div className="bg-[#12121c] border border-white/10 rounded-2xl p-6">
-                      <h3 className="font-semibold mb-5">
-                        Repository Topics
-                      </h3>
+                      <h3 className="font-semibold mb-5">Repository Topics</h3>
 
                       <div className="flex flex-wrap gap-2">
                         {repository.topics?.length > 0 ? (
@@ -621,7 +602,6 @@ function App({ user, onOpenLogin, onLogout }) {
 
               {/* RepoPulse Development Activity */}
               <div className="bg-[#12121c] border border-white/10 rounded-2xl p-6 mb-8">
-
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                   <div>
                     <h3 className="font-semibold text-lg">
@@ -679,9 +659,7 @@ function App({ user, onOpenLogin, onLogout }) {
                       >
                         <Icon size={22} className="text-indigo-400 mb-4" />
 
-                        <p className="font-medium text-sm">
-                          {module.name}
-                        </p>
+                        <p className="font-medium text-sm">{module.name}</p>
 
                         <div className="flex items-center justify-between mt-3">
                           <span className="text-xs text-gray-600">
@@ -700,34 +678,22 @@ function App({ user, onOpenLogin, onLogout }) {
 
           {/* COMMIT ANALYTICS */}
           {activePage === "Commit Analytics" && repository && (
-            <CommitAnalytics
-              repository={repository}
-              apiUrl={API_URL}
-            />
+            <CommitAnalytics repository={repository} apiUrl={API_URL} />
           )}
 
           {/* PULL REQUEST ANALYTICS */}
           {activePage === "Pull Requests" && repository && (
-            <PullRequestAnalytics
-              repository={repository}
-              apiUrl={API_URL}
-            />
+            <PullRequestAnalytics repository={repository} apiUrl={API_URL} />
           )}
 
           {/* ISSUE ANALYTICS */}
           {activePage === "Issues" && repository && (
-            <IssueAnalytics
-              repository={repository}
-              apiUrl={API_URL}
-            />
+            <IssueAnalytics repository={repository} apiUrl={API_URL} />
           )}
 
           {/* CONTRIBUTOR ANALYTICS */}
           {activePage === "Contributors" && repository && (
-            <ContributorAnalytics
-              repository={repository}
-              apiUrl={API_URL}
-            />
+            <ContributorAnalytics repository={repository} apiUrl={API_URL} />
           )}
 
           {/* REPOSITORY HEALTH */}
@@ -757,10 +723,7 @@ function App({ user, onOpenLogin, onLogout }) {
 
           {/* SETTINGS PAGE */}
           {activePage === "Settings" && (
-            <SettingsPage
-              user={user}
-              onLogout={onLogout}
-            />
+            <SettingsPage user={user} onLogout={onLogout} />
           )}
 
           {/* No Repository Selected */}
