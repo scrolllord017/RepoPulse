@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { AnimatePresence } from "framer-motion";
 
-import AuthGate from "./AuthGate.jsx";
+import AuthGate from "./authgate.jsx";
 import SplashScreen from "./components/SplashScreen.jsx";
 import "./style.css";
 
