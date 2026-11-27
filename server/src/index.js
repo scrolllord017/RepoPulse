@@ -1,3 +1,4 @@
+
 import historyRoutes from "./routes/historyRoutes.js";
 import express from "express";
 import cors from "cors";
@@ -12,6 +13,48 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // ==========================================
+// GITHUB API HELPER
+// ==========================================
+
+const githubFetch = async (url) => {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "RepoPulse",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  return fetch(url, {
+    method: "GET",
+    headers,
+    signal: AbortSignal.timeout(20000),
+  });
+};
+
+const handleGithubError = async (response, res, fallback) => {
+  let message = fallback;
+
+  try {
+    const data = await response.json();
+
+    if (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") {
+      message = "GitHub API rate limit exceeded. Please try again later.";
+    } else if (response.status === 404) {
+      message = "Repository not found.";
+    } else {
+      message = data.message || fallback;
+    }
+  } catch {
+    // Keep fallback message.
+  }
+
+  return res.status(response.status).json({ message });
+};
+
+// ==========================================
 // MIDDLEWARE
 // ==========================================
 
@@ -19,7 +62,7 @@ app.use(
   cors({
     origin: "http://localhost:5173",
     credentials: true,
-  }),
+  })
 );
 
 app.use(express.json());
@@ -51,6 +94,7 @@ app.get("/api/health", (req, res) => {
     status: "Server is running",
     database:
       mongoose.connection.readyState === 1 ? "Connected" : "Disconnected",
+    githubAuthentication: process.env.GITHUB_TOKEN ? "Enabled" : "Disabled",
   });
 });
 
@@ -62,23 +106,16 @@ app.get("/api/repository/:owner/:repo", async (req, res) => {
   try {
     const { owner, repo } = req.params;
 
-    const response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "RepoPulse",
-        },
-      },
+    const response = await githubFetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
     );
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        message:
-          response.status === 404
-            ? "Repository not found"
-            : "Unable to fetch repository from GitHub",
-      });
+      return handleGithubError(
+        response,
+        res,
+        "Unable to fetch repository from GitHub"
+      );
     }
 
     const data = await response.json();
@@ -109,7 +146,7 @@ app.get("/api/repository/:owner/:repo", async (req, res) => {
     console.error("GitHub repository error:", error);
 
     res.status(500).json({
-      message: "Internal server error",
+      message: "Unable to connect to GitHub. Check your internet connection.",
     });
   }
 });
@@ -125,23 +162,16 @@ app.get("/api/repository/:owner/:repo/commits", async (req, res) => {
     const requestedLimit = Number(req.query.limit) || 10;
     const limit = Math.min(Math.max(requestedLimit, 5), 10);
 
-    const response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=${limit}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "RepoPulse",
-        },
-      },
+    const response = await githubFetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=${limit}`
     );
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        message:
-          response.status === 404
-            ? "Repository or commits not found"
-            : "Unable to fetch commits from GitHub",
-      });
+      return handleGithubError(
+        response,
+        res,
+        "Unable to fetch commits from GitHub"
+      );
     }
 
     const data = await response.json();
@@ -178,23 +208,16 @@ app.get("/api/repository/:owner/:repo/pulls", async (req, res) => {
   try {
     const { owner, repo } = req.params;
 
-    const response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=all&sort=created&direction=desc&per_page=10`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "RepoPulse",
-        },
-      },
+    const response = await githubFetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=all&sort=created&direction=desc&per_page=10`
     );
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        message:
-          response.status === 404
-            ? "Repository or pull requests not found"
-            : "Unable to fetch pull requests from GitHub",
-      });
+      return handleGithubError(
+        response,
+        res,
+        "Unable to fetch pull requests from GitHub"
+      );
     }
 
     const data = await response.json();
@@ -236,23 +259,16 @@ app.get("/api/repository/:owner/:repo/issues", async (req, res) => {
   try {
     const { owner, repo } = req.params;
 
-    const response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues?state=all&sort=created&direction=desc&per_page=10`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "RepoPulse",
-        },
-      },
+    const response = await githubFetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues?state=all&sort=created&direction=desc&per_page=10`
     );
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        message:
-          response.status === 404
-            ? "Repository or issues not found"
-            : "Unable to fetch issues from GitHub",
-      });
+      return handleGithubError(
+        response,
+        res,
+        "Unable to fetch issues from GitHub"
+      );
     }
 
     const data = await response.json();
@@ -299,23 +315,16 @@ app.get("/api/repository/:owner/:repo/contributors", async (req, res) => {
   try {
     const { owner, repo } = req.params;
 
-    const response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contributors?per_page=10`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "RepoPulse",
-        },
-      },
+    const response = await githubFetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contributors?per_page=10`
     );
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        message:
-          response.status === 404
-            ? "Repository or contributors not found"
-            : "Unable to fetch contributors from GitHub",
-      });
+      return handleGithubError(
+        response,
+        res,
+        "Unable to fetch contributors from GitHub"
+      );
     }
 
     const data = await response.json();
@@ -346,9 +355,14 @@ app.get("/api/repository/:owner/:repo/contributors", async (req, res) => {
 // ==========================================
 
 const startServer = async () => {
-  // Start API even if MongoDB is temporarily unavailable.
   app.listen(PORT, () => {
     console.log(`RepoPulse server running on port ${PORT}`);
+
+    if (process.env.GITHUB_TOKEN) {
+      console.log("GitHub API authentication enabled!");
+    } else {
+      console.warn("WARNING: GITHUB_TOKEN is missing from .env");
+    }
   });
 
   if (!process.env.MONGODB_URI) {
@@ -360,6 +374,7 @@ const startServer = async () => {
     await mongoose.connect(process.env.MONGODB_URI, {
       dbName: "RepoPulse",
     });
+
     console.log("MongoDB connected successfully!");
   } catch (error) {
     console.error("MongoDB connection failed:");
