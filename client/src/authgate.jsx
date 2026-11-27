@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import Login from "./Login.jsx";
-import App from "./App.jsx";
+import Login from "./login.jsx";
+import App from "./app.jsx";
 
 const API_URL = "http://localhost:5000";
 
